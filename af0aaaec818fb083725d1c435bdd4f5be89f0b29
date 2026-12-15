@@ -1,0 +1,41 @@
+skills/remora/SKILL.md
+  3ba0327332e417ef 3,8,10,12-15,19,22,24,26-29,31
+main.go
+  3ba0327332e417ef 20,39,50-53,72,77,242
+help_test.go
+  3ba0327332e417ef 1-76
+extension/manifest.json
+  3ba0327332e417ef 5
+skills/remora/references/diagnostics.md
+  3ba0327332e417ef 1-35
+skills/remora/references/source.md
+  3ba0327332e417ef 1-23
+skills/remora/references/management.md
+  3ba0327332e417ef 1-26
+help.go
+  3ba0327332e417ef 1-80
+skills/remora/references/automation.md
+  3ba0327332e417ef 1-36
+README.md
+  3ba0327332e417ef 62-73,80,419-421,423
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "af0aaaec818fb083725d1c435bdd4f5be89f0b29",
+  "prompts": {
+    "3ba0327332e417ef": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797324073266141319",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 329,
+      "total_deletions": 77,
+      "accepted_lines": 319,
+      "overriden_lines": 0
+    }
+  }
+}
