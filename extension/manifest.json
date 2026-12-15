@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Remora – Browser Automation",
   "short_name": "Remora",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "description": "Let AI drive the Chrome you already use. Click the icon to connect your tabs to the local Remora CLI or pause access.",
   "minimum_chrome_version": "120",
   "permissions": ["debugger", "tabs", "storage", "alarms"],

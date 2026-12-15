@@ -17,7 +17,7 @@ import (
 
 type object map[string]any
 
-const version = "0.12.2"
+const version = "0.12.3"
 
 func failure(err error) object {
 	if errors.Is(err, connectionRefused) {
@@ -36,7 +36,21 @@ func main() {
 		return
 	}
 	var result object
-	root := commands(&result, -1)
+	if err := rootCommand(&result).Execute(); err != nil {
+		result = failure(err)
+	}
+	if result != nil {
+		out := json.NewEncoder(os.Stdout)
+		out.SetEscapeHTML(false)
+		out.Encode(result)
+		if result["ok"] != true {
+			os.Exit(1)
+		}
+	}
+}
+
+func rootCommand(result *object) *cobra.Command {
+	root := commands(result, -1)
 	session := &cobra.Command{
 		Use: "session", Short: "Keep one CLI process open. Read one JSON array of arguments per line",
 		Args: cobra.NoArgs, Example: `  remora session --tab 123
@@ -55,47 +69,12 @@ func main() {
 	}
 	session.Flags().Int("auto-wait", -1, "Default target wait in ms (0–30000). Omit to use config")
 	root.AddCommand(session)
-	if err := root.Execute(); err != nil {
-		result = failure(err)
-	}
-	if result != nil {
-		out := json.NewEncoder(os.Stdout)
-		out.SetEscapeHTML(false)
-		out.Encode(result)
-		if result["ok"] != true {
-			os.Exit(1)
-		}
-	}
+	return root
 }
 
 func commands(result *object, sessionWait int) *cobra.Command {
 	root := &cobra.Command{Use: "remora", Short: "Let AI drive the Chrome you already use. One JSON result per command.",
-		Version: version, SilenceUsage: true, SilenceErrors: true, Example: `  remora tabs --filter example.com
-  remora bind app --tab 123
-  remora snapshot --tab app --compact
-  remora click 查询 --tab app --auto-wait 3000 --wait 查询结果
-  remora wait --js 'window.app?.ready' --tab app --timeout 90000
-  remora watch start --tab app
-  remora network --failed --tab app
-  remora scripts --filter main --tab app
-  remora search '订单详情' --tab app
-  remora source 123 --compare dist/main.js --tab app
-  remora errors --tab app
-  remora request /api/items --tab app
-  remora frames --tab app
-  remora snapshot --frame editor --tab app
-  remora eval 'document.title' --tab app
-  remora perf --tab app
-  remora hover 'testid=menu' --tab app
-  remora wait --target 'css=.loading' --state hidden --tab app
-  remora snapshot --tab 123 --text
-  remora snapshot --filter 查询 --tab 123
-  remora wait --target 'role=button:查询' --tab 123
-  remora fill 'role=searchbox:搜索' '自行车' --tab 123
-  remora click 查询 --tab 123 --wait '结果' --snapshot
-  remora run - --tab 123 --snapshot < steps.json
-  remora config --keep-alive 2m
-  remora session --tab 123`}
+		Version: version, SilenceUsage: true, SilenceErrors: true}
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.PersistentFlags().StringP("tab", "t", os.Getenv("REMORA_TAB"), "Tab ID or name (default REMORA_TAB). Only UI actions fall back to the active tab")
 	scope := os.Getenv("REMORA_SCOPE")
@@ -260,6 +239,7 @@ JSON`
 			c.Flags().String("frame", "", "Use a same-origin iframe ID or unique name from remora frames")
 		}
 	}
+	configureHelp(root)
 	return root
 }
 

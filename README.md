@@ -59,13 +59,25 @@ remora setup
 
 扩展每 20 秒发送心跳。服务连续 60 秒没有收到心跳或结果时会释放旧连接，等待扩展重新连入。服务启动等待上限 5 秒，启动异常和进程错误会写入 `~/.remora/relay.log`，达到 1 MiB 后下次启动会清空该日志。服务不主动记录网页内容或命令参数。
 
+## 按任务查命令
+
+直接运行 `remora` 或 `remora --help`，默认只列出 10 个常用命令。用 `remora click --help` 查看单个命令的参数，用 `remora help all` 查看按任务分组的完整列表。所有操作仍可直接调用，例如 `remora scripts --tab 123`。
+
+| 任务 | 命令帮助 | AI 操作指南 |
+|---|---|---|
+| 找到页面、读内容、操作控件和验证结果 | `remora --help` | [基本流程](skills/remora/SKILL.md) |
+| 动态列表、批处理、导航、表单和文件 | `remora help automation` | [页面自动化](skills/remora/references/automation.md) |
+| 请求、报错、性能、SSE 和测试路由 | `remora help diagnostics` | [网络诊断](skills/remora/references/diagnostics.md) |
+| 核对前端发布、查找已加载的 JS 逻辑 | `remora help js` | [脚本比对与搜索](skills/remora/references/source.md) |
+| 连接、并行任务、页面绑定和设置 | `remora help management` | [连接与配置](skills/remora/references/management.md) |
+
 ## 安装 AI 技能
 
 ```bash
 npx skills add lanlan-wzz/remora
 ```
 
-使用 [skills.sh](https://skills.sh) 可将本仓库的 `skills/remora` 安装到支持的 AI Agent（如 Claude Code、Codex、Cursor 等），后续可用 `npx skills update` 更新。无 Node.js 环境时，也可直接将仓库中的 `skills/remora/` 目录复制到对应 Agent 的技能目录下。安装后可在新的会话里使用，例如「用 $remora 查看我已经打开的 example.com 页面，列出搜索相关控件」。
+使用 [skills.sh](https://skills.sh) 可将本仓库的 `skills/remora` 安装到支持的 AI Agent（如 Claude Code、Codex、Cursor 等），后续可用 `npx skills update` 更新。手动安装时请复制整个 `skills/remora/` 目录，保留 `references/`，方便 Agent 按需读取专题。安装后可在新会话里使用，例如「用 $remora 查看我已经打开的 example.com 页面，列出搜索相关控件」。
 
 ## 让 AI 固定操作指定页面
 
@@ -404,7 +416,11 @@ remora press PageDown --tab app
 - `remora select 城市 杭州 --tab 123` 按标签或值选择原生单选下拉框的选项。碰到自定义下拉框时可以依次点击展开按钮和选项。
 - `fill` 支持普通文本框、文本域和 `contenteditable` 编辑区。`fill <目标> -` 原样读取标准输入，包括末尾换行。不要把敏感输入直接写在命令行里。截图只保存到新文件，终端返回路径。
 
-一次执行多步，减少 AI 与浏览器之间的往返。可选动作包括 `fill`、`select`、`click`、`check`、`uncheck`、`hover`、`focus`、`press`、`scroll`、`wait`、`text`、`html`、`snapshot`。同一批只操作一个标签页，在命令行指定 `--tab`。JSON 步骤里使用未知字段会在执行前报错。
+### 批处理与结果验证
+
+批量修改动态列表时，用稳定的业务 ID 定位记录，操作一次后验证同一条记录的状态，再处理下一条。列表可能重排，避免按行号关联 DOM 和快照。参见[动态列表的操作与验证示例](skills/remora/references/automation.md)。
+
+用 `run` 一次执行多步，减少 AI 与浏览器之间的往返。可选动作包括 `fill`、`select`、`click`、`check`、`uncheck`、`hover`、`focus`、`press`、`scroll`、`wait`、`text`、`html`、`snapshot`。同一批只操作一个标签页，在命令行指定 `--tab`。JSON 步骤里使用未知字段会在执行前报错。
 
 ```bash
 remora run --tab 123 --snapshot - <<'JSON'
