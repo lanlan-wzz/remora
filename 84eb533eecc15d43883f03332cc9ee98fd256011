@@ -1,0 +1,43 @@
+actions.go
+  ee9868a4f972bbf5 31-34,108,110-138,238
+skills/remora/SKILL.md
+  ee9868a4f972bbf5 26
+cli_test.go
+  ee9868a4f972bbf5 49-62,159-162,191-195,197-204,283-287,289-298
+extension/browser.js
+  ee9868a4f972bbf5 65,145-146,216,277,406-413,417,419-425,451-453
+main.go
+  ee9868a4f972bbf5 11,21,179-181,203,224-227,375-380,521-529
+page_test.go
+  ee9868a4f972bbf5 151,156-158
+README.md
+  ee9868a4f972bbf5 353-387,405,459-479
+skills/remora/references/automation.md
+  ee9868a4f972bbf5 5,7,10,12-13,18,20-49,53-55
+assist_test.go
+  ee9868a4f972bbf5 126-283
+extension/controls.js
+  ee9868a4f972bbf5 59-100,119-136,214-220,225,246-253,394,400-402,411,416,432,445-448
+extension/manifest.json
+  ee9868a4f972bbf5 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "84eb533eecc15d43883f03332cc9ee98fd256011",
+  "prompts": {
+    "ee9868a4f972bbf5": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797328816612504360",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 508,
+      "total_deletions": 53,
+      "accepted_lines": 485,
+      "overriden_lines": 0
+    }
+  }
+}
