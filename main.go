@@ -124,9 +124,6 @@ func commands(result *object, sessionWait int) *cobra.Command {
 	}
 	add("setup", "Install paired extension files and start the local service", 0, 0).
 		Flags().Bool("reload", false, "Restart an outdated service and reload the paired Chrome extension")
-	skillCmd := add("skill [install]", "Read the bundled AI skill or install it into the local Codex skills directory", 0, 1)
-	skillCmd.Flags().String("dir", "", "Install into this skills directory under remora/")
-	skillCmd.Flags().Bool("force", false, "Replace existing Remora skill files")
 	add("reload-extension", "Reload Remora from disk in Chrome and wait for reconnection", 0, 0)
 	add("start", "Start the local service", 0, 0)
 	add("status", "Check the Chrome connection", 0, 0)
@@ -308,10 +305,6 @@ func execute(cmd *cobra.Command, args []string, sessionWait int) (object, error)
 	case "setup":
 		reload, _ := flags.GetBool("reload")
 		return setup(reload)
-	case "skill":
-		dir, _ := flags.GetString("dir")
-		force, _ := flags.GetBool("force")
-		return skill(args, dir, force)
 	case "reload-extension":
 		return reloadExtension()
 	case "start":

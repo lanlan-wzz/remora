@@ -35,8 +35,6 @@ func TestValidateBeforeConnecting(t *testing.T) {
 		{[]string{"click", "Save", "--auto-wait", "-1"}, "--auto-wait"},
 		{[]string{"run", `[{"op":"press","key":"Enter"}]`, "--auto-wait", "30001"}, "--auto-wait"},
 		{[]string{"press", "Enter", "--auto-wait", "200"}, "with a target"},
-		{[]string{"skill", "other"}, "skill install"},
-		{[]string{"skill", "--force"}, "skill install"},
 		{[]string{"config", "--auto-wait", "-1"}, "--auto-wait"},
 		{[]string{"check", "保存", "--auto-wait", "30001"}, "--auto-wait"},
 		{[]string{"goto", "https://example.org"}, "Select a tab"},
@@ -247,53 +245,6 @@ func TestCommandWireFormat(t *testing.T) {
 		if got := (<-requests).Actions[0].AutoWait; got != want {
 			t.Fatalf("wait %d want %d", got, want)
 		}
-	}
-}
-
-func TestSkillInstall(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("CODEX_HOME", home)
-	doc, err := skill(nil, "", false)
-	if err != nil || !strings.Contains(doc["markdown"].(string), "name: remora") {
-		t.Fatal(doc, err)
-	}
-	dir := filepath.Join(home, "skills", "remora")
-	for _, want := range []bool{true, false} {
-		got, err := skill([]string{"install"}, "", false)
-		if err != nil || got["path"] != dir || got["installed"] != want {
-			t.Fatal(got, err)
-		}
-	}
-	if data, err := os.ReadFile(filepath.Join(dir, "agents", "openai.yaml")); err != nil || !bytes.Contains(data, []byte("$remora")) {
-		t.Fatal(string(data), err)
-	}
-	for _, name := range []string{"remora.svg", "remora.png"} {
-		if info, err := os.Stat(filepath.Join(dir, "assets", name)); err != nil || info.Size() == 0 {
-			t.Fatal("Missing skill icon", name, err)
-		}
-	}
-	path := filepath.Join(dir, "SKILL.md")
-	if data, err := os.ReadFile(path); err != nil || string(data) != doc["markdown"] {
-		t.Fatal("Installed skill differs from remora skill", err)
-	}
-	if err := os.WriteFile(path, []byte("custom"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := skill([]string{"install"}, "", false); err == nil {
-		t.Fatal("Expected a conflict for a customized skill")
-	}
-	if data, err := os.ReadFile(path); err != nil || string(data) != "custom" {
-		t.Fatal("Changed customized skill", err)
-	}
-	if got, err := skill([]string{"install"}, filepath.Join(home, "skills"), true); err != nil || got["installed"] != true {
-		t.Fatal(got, err)
-	}
-	if data, err := os.ReadFile(path); err != nil || string(data) != doc["markdown"] {
-		t.Fatal("Force did not update customized skill", err)
-	}
-	base := t.TempDir()
-	if got, err := skill([]string{"install"}, base, false); err != nil || got["path"] != filepath.Join(base, "remora") {
-		t.Fatal(got, err)
 	}
 }
 

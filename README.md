@@ -59,16 +59,13 @@ remora setup
 
 扩展每 20 秒发送心跳。服务连续 60 秒没有收到心跳或结果时会释放旧连接，等待扩展重新连入。服务启动等待上限 5 秒，启动异常和进程错误会写入 `~/.remora/relay.log`，达到 1 MiB 后下次启动会清空该日志。服务不主动记录网页内容或命令参数。
 
-## 给 Codex 安装 Remora 技能
+## 安装 AI 技能
 
 ```bash
-remora skill | jq -r .markdown
-remora skill install
+npx skills add lanlan-wzz/remora
 ```
 
-第一条命令查看内置的操作指南，第二条将技能安装到 `$CODEX_HOME/skills/remora`，未设置时使用 `~/.codex/skills/remora`。相同版本可重复安装，发现内容不同的 `SKILL.md` 时会保留本地文件并提示比较。安装后可在新的 Codex 会话里使用，例如「用 $remora 查看我已经打开的 example.com 页面，列出搜索相关控件」。
-
-用 `remora skill install --dir ~/.agents/skills` 可安装到其他技能目录下的 `remora/`。默认保护本地修改。比对后可用 `--force` 更新内置的技能说明、元数据和图标，同目录中的其他文件保留。
+使用 [skills.sh](https://skills.sh) 可将本仓库的 `skills/remora` 安装到支持的 AI Agent（如 Claude Code、Codex、Cursor 等），后续可用 `npx skills update` 更新。无 Node.js 环境时，也可直接将仓库中的 `skills/remora/` 目录复制到对应 Agent 的技能目录下。安装后可在新的会话里使用，例如「用 $remora 查看我已经打开的 example.com 页面，列出搜索相关控件」。
 
 ## 让 AI 固定操作指定页面
 

@@ -18,59 +18,8 @@ import (
 	"time"
 )
 
-//go:embed extension/*.js extension/manifest.json extension/icon*.png skills/remora
+//go:embed extension/*.js extension/manifest.json extension/icon*.png
 var assets embed.FS
-
-func skill(args []string, base string, force bool) (object, error) {
-	const src = "skills/remora/"
-	if len(args) == 0 && base == "" && !force {
-		markdown, _ := assets.ReadFile(src + "SKILL.md")
-		return object{"ok": true, "markdown": string(markdown)}, nil
-	}
-	if len(args) == 0 || args[0] != "install" {
-		return nil, errors.New("Use remora skill or remora skill install")
-	}
-	if base == "" {
-		home := os.Getenv("CODEX_HOME")
-		if home == "" {
-			user, err := os.UserHomeDir()
-			if err != nil {
-				return nil, err
-			}
-			home = filepath.Join(user, ".codex")
-		}
-		base = filepath.Join(home, "skills")
-	}
-	dir := filepath.Join(base, "remora")
-	updates := map[string][]byte{}
-	for _, name := range []string{"SKILL.md", "agents/openai.yaml", "assets/remora.svg", "assets/remora.png"} {
-		path := filepath.Join(dir, name)
-		data, err := assets.ReadFile(src + name)
-		if err != nil {
-			return nil, err
-		}
-		existing, err := os.ReadFile(path)
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-		if bytes.Equal(existing, data) {
-			continue
-		}
-		if err == nil && !force {
-			return nil, fmt.Errorf("Existing file differs at %s. Compare it before using --force", path)
-		}
-		updates[path] = data
-	}
-	for path, data := range updates {
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			return nil, err
-		}
-	}
-	return object{"ok": true, "path": dir, "installed": len(updates) > 0}, nil
-}
 
 type config struct {
 	Port       int    `json:"port"`
