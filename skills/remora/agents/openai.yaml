@@ -1,0 +1,7 @@
+interface:
+  display_name: "Remora"
+  short_description: "用 Go 命令行操作已登录的 Chrome，定位页面控件并验证结果"
+  icon_small: "./assets/remora.png"
+  icon_large: "./assets/remora.svg"
+  brand_color: "#107D73"
+  default_prompt: "使用 $remora 在我日常 Chrome 中确认目标标签页，检查页面并列出可操作的控件。"

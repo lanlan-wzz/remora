@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Remora – Browser Automation",
+  "short_name": "Remora",
+  "version": "0.12.2",
+  "description": "Let AI drive the Chrome you already use. Click the icon to connect your tabs to the local Remora CLI or pause access.",
+  "minimum_chrome_version": "120",
+  "permissions": ["debugger", "tabs", "storage", "alarms"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Remora · Click to connect",
+    "default_icon": {
+      "16": "icon16.png",
+      "24": "icon24.png",
+      "32": "icon32.png"
+    }
+  }
+}

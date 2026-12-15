@@ -1,0 +1,6 @@
+/bin/
+/remora
+/remora.exe
+*.log
+.env
+.DS_Store

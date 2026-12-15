@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Remora</title>
+  <defs>
+    <linearGradient id="sea" x2="0.35" y2="1">
+      <stop stop-color="#103C52"/>
+      <stop offset="1" stop-color="#031E32"/>
+    </linearGradient>
+    <linearGradient id="body" x2="1" y2="0">
+      <stop stop-color="#24CEAD"/>
+      <stop offset="1" stop-color="#90FFE1"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#sea)"/>
+  <g transform="rotate(-34 64 64)">
+    <path fill="#29CAA8" d="M39 60Q51 45 66 45L62 57ZM46 69L65 76L43 82Z"/>
+    <path fill="url(#body)" d="M7 44Q20 47 32 60C57 57 64 48 86 48H109Q121 48 121 60C121 75 99 82 76 80C58 79 44 70 32 69Q21 81 7 84L14 64Z"/>
+    <path fill="#082B40" d="M93 67Q80 79 64 77L74 68Z"/>
+    <circle cx="108" cy="59" r="4.4" fill="#082B40"/>
+    <path fill="#60F4CC" d="M71 43Q75 34 86 34H106Q113 34 114 43Z"/>
+    <path stroke="#0B3348" stroke-width="4" d="M86 33L82 44M97 33L93 44M108 33L104 44"/>
+  </g>
+</svg>
