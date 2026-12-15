@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Verify version consistency
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          CLI_VERSION="$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)"
+          EXT_VERSION="$(jq -r '.version' extension/manifest.json)"
+          echo "Tag: ${TAG_VERSION}, CLI: ${CLI_VERSION}, Extension: ${EXT_VERSION}"
+          if [ -z "${TAG_VERSION}" ] || [ -z "${CLI_VERSION}" ] || [ -z "${EXT_VERSION}" ]; then
+            echo "Missing version string" >&2
+            exit 1
+          fi
+          if [ "${TAG_VERSION}" != "${CLI_VERSION}" ] || [ "${TAG_VERSION}" != "${EXT_VERSION}" ]; then
+            echo "Version mismatch across tag, main.go, and extension/manifest.json" >&2
+            exit 1
+          fi
+
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: Build and package release archives
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          rm -rf dist
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            STAGE="$(mktemp -d)"
+            BIN="remora"
+            if [ "${GOOS}" = "windows" ]; then
+              BIN="remora.exe"
+            fi
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build -trimpath -ldflags="-s -w" -o "${STAGE}/${BIN}" .
+            cp LICENSE README.md "${STAGE}/"
+            if [ "${GOOS}" = "windows" ]; then
+              (cd "${STAGE}" && zip -q "${GITHUB_WORKSPACE}/dist/remora_${VERSION}_${GOOS}_${GOARCH}.zip" "${BIN}" LICENSE README.md)
+            else
+              tar -C "${STAGE}" -czf "dist/remora_${VERSION}_${GOOS}_${GOARCH}.tar.gz" "${BIN}" LICENSE README.md
+            fi
+            rm -rf "${STAGE}"
+          done
+          (cd dist && sha256sum remora_*.tar.gz remora_*.zip > checksums.txt)
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/remora_*.tar.gz \
+            dist/remora_*.zip \
+            dist/checksums.txt \
+            --title "Remora ${GITHUB_REF_NAME}" \
+            --generate-notes

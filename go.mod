@@ -1,4 +1,4 @@
-module remora
+module github.com/lanlan-wzz/remora
 
 go 1.23.0
 

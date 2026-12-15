@@ -10,11 +10,42 @@ CLI 和常驻服务由同一个 Go 可执行文件提供。Chrome 扩展与服�
 
 ## 首次使用
 
-已有可执行文件时直接运行 `remora setup`。从源码构建需要 Go 1.23 或更新版本。
+### 安装
+
+**方式一：一键安装或从 Release 下载（推荐）**
+
+Linux / macOS / WSL：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/lanlan-wzz/remora/main/install.sh | sh
+```
+
+Windows PowerShell：
+
+```powershell
+irm https://raw.githubusercontent.com/lanlan-wzz/remora/main/install.ps1 | iex
+```
+
+也可直接从 [GitHub Releases](https://github.com/lanlan-wzz/remora/releases) 下载对应平台的压缩包（含 `checksums.txt` 校验文件）。预编译二进制暂未签名，macOS Gatekeeper 或 Windows SmartScreen 首次拦截时，按系统提示放行即可。
+
+**方式二：通过 `go install` 安装**（需 Go 1.23 或更新版本）
+
+```bash
+go install github.com/lanlan-wzz/remora@latest
+```
+
+**方式三：从源码构建**
 
 ```bash
 go build -o bin/remora .
 install -m 755 bin/remora ~/.local/bin/remora
+```
+
+### 初始化与连接 Chrome
+
+安装可执行文件后运行：
+
+```bash
 remora setup
 ```
 
@@ -24,7 +55,7 @@ remora setup
 
 请加载生成的目录，默认位于 `~/.remora/extension`。仓库中的 `extension/` 为源文件，缺少本机配对配置。服务重启可运行 `remora start`。运行 `remora stop` 可关闭本机服务。
 
-替换 CLI 二进制后，执行一次 `remora setup --reload`。它会更新扩展文件，按需重启版本不同的本机服务，等待扩展连接并重载。重载会清空名称绑定、调试连接和监听记录，保留现有配对和用户配置。此命令不下载二进制。扩展尚未启用或不支持自动重载时，请在 Chrome 手动启用或重载。WSL 和 Windows 只需在平时运行 AI 的一侧启动服务。
+更新 CLI 二进制后（例如重新执行一键安装或 `go install`），运行一次 `remora setup --reload`。Windows 原生侧升级前如后台服务正在运行，请先执行 `remora stop`。它会更新扩展文件，按需重启版本不同的本机服务，等待扩展连接并重载。重载会清空名称绑定、调试连接和监听记录，保留现有配对和用户配置。此命令不下载二进制。扩展尚未启用或不支持自动重载时，请在 Chrome 手动启用或重载。WSL 和 Windows 只需在平时运行 AI 的一侧启动服务。
 
 扩展每 20 秒发送心跳。服务连续 60 秒没有收到心跳或结果时会释放旧连接，等待扩展重新连入。服务启动等待上限 5 秒，启动异常和进程错误会写入 `~/.remora/relay.log`，达到 1 MiB 后下次启动会清空该日志。服务不主动记录网页内容或命令参数。
 
