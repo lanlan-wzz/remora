@@ -46,6 +46,20 @@ func TestValidateBeforeConnecting(t *testing.T) {
 		{[]string{"scroll", "NaN"}, "finite"},
 		{[]string{"scroll", "10", "--x", "Inf"}, "finite"},
 		{[]string{"snapshot", "--within", "css="}, "CSS selector"},
+		{[]string{"snapshot", "--context", "css= "}, "--context"},
+		{[]string{"snapshot", "--context", "article", "--limit", "101"}, "--context"},
+		{[]string{"snapshot", "--shared-context"}, "--context"},
+		{[]string{"snapshot", "--attrs", "--limit", "101"}, "--attrs"},
+		{[]string{"run", `[{"op":"snapshot","sharedContext":true}]`}, "--context"},
+		{[]string{"run", `[{"op":"click","target":"css=button","attrs":true}]`}, "--attrs"},
+		{[]string{"run", `[{"op":"click","target":"foo","context":"tr"}]`}, "--context"},
+		{[]string{"run", `[{"op":"click","target":"css=#star","verify":""}]`}, "verify"},
+		{[]string{"run", `[{"op":"click","target":"18","verify":".off"}]`}, "stable"},
+		{[]string{"run", `[{"op":"click","target":"@bad","verify":".off"}]`}, "Invalid ref"},
+		{[]string{"run", `[{"op":"click","target":"@1.1234567890.1","verify":".off"}]`, "--tab", "2"}, "different tabs"},
+		{[]string{"run", `[{"op":"click","target":"css=button","verify":".off","within":"tr"}]`}, "within"},
+		{[]string{"run", `[{"op":"click","target":"testid=star","verify":".off","timeout":30001}]`}, "timeout"},
+		{[]string{"run", `[{"op":"wait","target":"css=button","verify":".off"}]`}, "verify"},
 		{[]string{"screenshot", existing}, "Destination already exists"},
 		{[]string{"source", "1", "--tab", "7", "--output", existing}, "Destination already exists"},
 		{[]string{"download", "/report", existing, "--tab", "7"}, "Destination already exists"},
@@ -142,6 +156,10 @@ func TestCommandWireFormat(t *testing.T) {
 	}
 	requests := make(chan task, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/status" {
+			fmt.Fprintf(w, `{"ok":true,"serviceVersion":%q}`, version)
+			return
+		}
 		var body task
 		if r.URL.Path != "/run" || r.Method != "POST" || json.NewDecoder(r.Body).Decode(&body) != nil {
 			t.Error("Expected one browser command")
@@ -169,6 +187,20 @@ func TestCommandWireFormat(t *testing.T) {
 	batch := call("select", "城市", "杭州", "--wait", "已更新", "--snapshot")
 	if batch.Scope != "thread-123" {
 		t.Fatal(batch)
+	}
+	if s := call("snapshot", "--context", "css=article").Actions[0]; s.Context != "article" {
+		t.Fatal(s)
+	}
+	if s := call("snapshot", "--context", "article", "--shared-context", "--attrs").Actions[0]; !s.SharedContext || !s.Compact || !s.Attrs {
+		t.Fatal(s)
+	}
+	refClick := call("run", `[{"op":"click","target":"@71.1234567890.55","verify":".off","within":"css=article"}]`)
+	if s := refClick.Actions[0]; refClick.Tab != 71 || s.Ref == nil || s.Ref.Node != 55 || s.Target != "" || s.Within != "article" || *s.Verify != ".off" {
+		t.Fatal(refClick)
+	}
+	verified := `[{"op":"click","target":"testid=star","verify":"css=.off","timeout":1500}]`
+	if s := call("run", verified).Actions[0]; s.Verify == nil || *s.Verify != ".off" || s.Timeout != 1500 {
+		t.Fatal(s)
 	}
 	t.Setenv("REMORA_SCOPE", "runner")
 	if got := call("wait", "--js", "window.ready", "--timeout", "100000"); got.Scope != "runner" ||
@@ -245,6 +277,25 @@ func TestCommandWireFormat(t *testing.T) {
 		if got := (<-requests).Actions[0].AutoWait; got != want {
 			t.Fatalf("wait %d want %d", got, want)
 		}
+	}
+}
+
+func TestOldServiceCannotIgnoreVerify(t *testing.T) {
+	t.Setenv("REMORA_HOME", t.TempDir())
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/status" {
+			t.Error("Unsafe request to old service", r.URL.Path)
+		}
+		fmt.Fprint(w, `{"ok":true,"serviceVersion":"0.12.3"}`)
+	}))
+	defer server.Close()
+	t.Setenv("REMORA_PORT", strconv.Itoa(server.Listener.Addr().(*net.TCPAddr).Port))
+	if _, err := install(); err != nil {
+		t.Fatal(err)
+	}
+	resp := sessionCommand([]byte(`["run","[{\"op\":\"click\",\"target\":\"css=button\",\"verify\":\".off\"}]"]`), "42", "default", -1)
+	if resp["ok"] != false || !strings.Contains(fmt.Sprint(resp["error"]), "setup --reload") {
+		t.Fatal(resp)
 	}
 }
 

@@ -56,6 +56,48 @@ function describe({ node, name, ...item }, prefix) {
   return { ref: prefix + node, ...item, name: name.slice(0, 120) }
 }
 
+// Runs once in the page with the actual AX nodes, never a second list joined by position.
+function snapshotDetails(selector, attrs, ...controls) {
+  if (selector && !controls.length) this.querySelector(selector)
+  const rows = new Map()
+  const contexts = []
+  const details = controls.map(control => {
+    const item = {}
+    if (!control?.isConnected) return item
+    if (attrs) {
+      for (const key of ['class', 'title', 'aria-pressed', 'data-testid']) {
+        const value = control.getAttribute(key)
+        if (value) (item.attrs ??= {})[key] = value.slice(0, 120)
+      }
+    }
+    const row = selector && control.closest(selector)
+    if (!row) return item
+    if (rows.has(row)) return { ...item, ctx: rows.get(row) }
+    let ancestor = row
+    while (ancestor && !this.contains(ancestor)) ancestor = ancestor.getRootNode().host
+    if (!ancestor) return item
+    item.ctx = contexts.length
+    rows.set(row, item.ctx)
+    const info = {}
+    for (const key of ['id', 'data-id', 'data-key', 'data-row-key']) {
+      const value = row.getAttribute(key)
+      if (value && value.length <= 100) info[key] = value
+    }
+    if (!row.matches('textarea, [contenteditable]') && !row.querySelector('textarea, [contenteditable]')) {
+      info.text = (row.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+    }
+    const links = new Set()
+    for (const link of row.querySelectorAll('a[href]')) {
+      if (link.protocol === 'https:' || link.protocol === 'http:') links.add((link.origin + link.pathname).slice(0, 200))
+      if (links.size === 3) break
+    }
+    if (links.size) info.links = [...links]
+    contexts.push(info)
+    return item
+  })
+  return { details, contexts }
+}
+
 export async function snapshot(send, step, tabId) {
   const { doc, url } = await pageInfo(send)
   const refPrefix = '@' + tabId + '.' + doc + '.'
@@ -74,6 +116,24 @@ export async function snapshot(send, step, tabId) {
   const page = items.slice(offset, offset + (step.limit ?? 40))
   const next = offset + page.length
   const meta = { url, total: items.length, offset, nextOffset: next < items.length ? next : null }
+  if (step.context || step.attrs) {
+    const scope = objectId || (await send('Runtime.evaluate', { expression: 'document', objectGroup: 'remora' })).result.objectId
+    const nodes = await Promise.all(page.map(el => resolveNode(send, el.node)))
+    const { result, exceptionDetails } = await send('Runtime.callFunctionOn', {
+      objectId: scope, functionDeclaration: snapshotDetails.toString(), returnByValue: true,
+      arguments: [{ value: step.context }, { value: step.attrs },
+        ...nodes.map(node => node ? { objectId: node.objectId } : { value: null })],
+    })
+    if (exceptionDetails) throw problem('INVALID_SELECTOR', 'Invalid row context selector', 'Use a CSS selector such as article or tr.')
+    const { details, contexts } = result.value
+    if (step.sharedContext) meta.contexts = contexts
+    for (const [i, { attrs, ctx }] of details.entries()) {
+      if (attrs) page[i].attrs = attrs
+      if (ctx === undefined) continue
+      if (step.sharedContext) page[i].ctx = ctx
+      else page[i].context = contexts[ctx]
+    }
+  }
   if (!step.compact) return { ...meta, controls: page.map(el => describe(el, refPrefix)) }
   const controls = page.map(({ node, role, name, ...states }) => {
     const row = [node, role, name.slice(0, 120)]
@@ -151,13 +211,18 @@ async function locate(send, step) {
     }
     backendNodeId = matches[0].node
   }
+  const node = await resolveNode(send, backendNodeId)
+  if (node) return node
+  if (!step.ref || (step.op === 'wait' && ['hidden', 'detached'].includes(step.state))) return { matches: 0 }
+  throw problem('STALE_REF', 'Control was removed', 'Take a new snapshot and choose the current control.')
+}
+
+async function resolveNode(send, backendNodeId) {
   try {
     const { object } = await send('DOM.resolveNode', { backendNodeId, objectGroup: 'remora' })
     return object
   } catch (error) {
-    if (!error.message.includes('No node with given id found')) throw error
-    if (!step.ref || (step.op === 'wait' && ['hidden', 'detached'].includes(step.state))) return { matches: 0 }
-    throw problem('STALE_REF', 'Control was removed', 'Take a new snapshot and choose the current control.')
+    if (!/No node found for given backend id|No node with given id found/i.test(error.message)) throw error
   }
 }
 
@@ -178,7 +243,14 @@ export function readContent(op, offset = 0, limit = 4000) {
 }
 
 // Runs on a resolved DOM node. No selector or user text is interpolated into JavaScript.
-function prepareControl(op, choice) {
+function prepareControl(op, choice, verify, ref, within) {
+  if (verify) {
+    if (ref && !this.isConnected) return { blocked: 'DETACHED' }
+    if (within && !this.closest(within)) return { blocked: 'ROW_CHANGED' }
+    const matched = this.isConnected && this.matches(verify)
+    if (op === 'wait') return { ready: matched }
+    if (matched) return { changed: false, verified: true }
+  }
   if (op === 'wait') {
     if (choice === 'attached') return { ready: this.isConnected }
     if (choice === 'detached') return { ready: !this.isConnected }
@@ -319,11 +391,15 @@ function prepareControl(op, choice) {
 async function inspectControl(send, step, objectId) {
   const read = step.op === 'text' || step.op === 'html'
   const args = read ? [step.op, step.offset, step.limit] : [step.op, step.op === 'wait' ? step.state : step.value]
+  if (step.verify) args.push(step.verify, !!step.ref, step.within)
   if (step.op === 'scroll') args[1] = { left: step.deltaX ?? 0, top: step.value }
   const { result, exceptionDetails } = await send('Runtime.callFunctionOn', {
     objectId, functionDeclaration: (read ? readContent : prepareControl).toString(),
     arguments: args.map(value => ({ value })), returnByValue: true,
   })
+  if (exceptionDetails && step.verify && exceptionDetails.exception?.description?.includes('SyntaxError')) {
+    throw problem('INVALID_SELECTOR', 'Invalid verify or within selector', 'Use CSS for the desired control state and optional row selector.')
+  }
   if (exceptionDetails || result.value?.error) {
     throw problem('INVALID_CONTROL', result.value?.error || 'Invalid control. Take a new snapshot',
       'Check the control type and current state before trying another action.')
@@ -332,11 +408,12 @@ async function inspectControl(send, step, objectId) {
 }
 
 const blockers = {
-  NOT_FOUND: ['Matched 0 controls. Use a ref from remora snapshot', 'Check the name or frame. Use remora wait --target if the page is loading.'],
+  NOT_FOUND: ['Matched 0 controls', 'Check the name or frame. Use remora wait --target if the page is loading.'],
   DISABLED: ['Control is disabled', 'Check required fields or wait for the control to become enabled.'],
   HIDDEN: ['Control is hidden', 'Check whether its parent menu or dialog needs to be opened.'],
   COVERED: ['Element is covered or not visible', 'Check for an overlay or an open dialog before clicking.'],
   DETACHED: ['Control was removed', 'Take a new snapshot and choose the current control.'],
+  ROW_CHANGED: ['The control is outside the expected row', 'Take a fresh snapshot and check the record ID.'],
 }
 
 export async function control(send, step, tabId, deadline, active) {
@@ -352,7 +429,7 @@ export async function control(send, step, tabId, deadline, active) {
     if (!state.blocked) return state
     // Only retry blocked preconditions. Focus, select, upload and input are never replayed.
     const remaining = end - Date.now()
-    const stale = state.blocked === 'DETACHED' && step.ref
+    const stale = step.ref && (state.blocked === 'DETACHED' || state.blocked === 'ROW_CHANGED')
     if (!stale && matches <= 1 && remaining > 0) {
       await new Promise(resolve => setTimeout(resolve, Math.min(remaining, 50)))
       if (Date.now() < end) continue
@@ -365,6 +442,10 @@ export async function control(send, step, tabId, deadline, active) {
     }
     if (matches > 1) throw problem('AMBIGUOUS', 'Matched ' + matches + ' controls. Expected one',
       'Identify the intended control and use its ref or a more specific selector.', details)
+    if (step.verify && state.blocked === 'NOT_FOUND') {
+      throw problem('NOT_FOUND', 'No matching control. No click sent.',
+        'Check snapshot --context <row> --attrs. Use a fresh @ref or unique selector and keep verify. Copied links may differ from raw href attributes.', details)
+    }
     const [message, hint] = blockers[state.blocked]
     throw problem(stale ? 'STALE_REF' : state.blocked, message, hint, details)
   }

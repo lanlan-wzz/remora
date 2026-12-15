@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 
 type object map[string]any
 
-const version = "0.12.3"
+const version = "0.12.5"
 
 func failure(err error) object {
 	if errors.Is(err, connectionRefused) {
@@ -175,6 +176,9 @@ func commands(result *object, sessionWait int) *cobra.Command {
 	snap.Flags().String("filter", "", "Match part of a control name or role")
 	snap.Flags().Bool("text", false, "Include page text")
 	snap.Flags().String("within", "", "Only list controls inside a unique CSS selector, e.g. css=[role=dialog]")
+	snap.Flags().String("context", "", "Include the nearest matching row's IDs, short text and links per control, e.g. article or tr (limit up to 100)")
+	snap.Flags().Bool("shared-context", false, "With --context, return compact controls whose ctx indexes the shared contexts array")
+	snap.Flags().Bool("attrs", false, "Include class, title, aria-pressed and data-testid on controls (limit up to 100)")
 	for _, c := range []*cobra.Command{
 		add("text", "Read rendered text from the page or one element", 0, 0),
 		add("html", "Read outer HTML from the page or one element. May contain private data", 0, 0),
@@ -196,7 +200,7 @@ func commands(result *object, sessionWait int) *cobra.Command {
 	wait.Flags().Int("idle", 0, "Wait for this many quiet milliseconds after watch start (100–10000)")
 	wait.Flags().Int("timeout", 10000, "Timeout in milliseconds (1–30000, up to 120000 with --js)")
 	wait.Flags().Bool("snapshot", false, "Include controls after waiting")
-	scroll := add("scroll <pixels>", "Scroll vertically. Use scroll -- -500 to scroll up", 1, 1)
+	scroll := add("scroll <pixels>", "Scroll vertically. Use scroll --tab 123 -- -500 to scroll up", 1, 1)
 	scroll.Flags().String("target", "", "Scroll over a specific element")
 	scroll.Flags().Float64("x", 0, "Horizontal scroll in pixels")
 	for _, cmd := range []*cobra.Command{
@@ -217,7 +221,10 @@ func commands(result *object, sessionWait int) *cobra.Command {
 		cmd.Long = cmd.Short + ". Targets accept a snapshot ref, exact accessible name, role=button:Search, css=#q, testid=, label=, placeholder= or text=."
 		if cmd.Name() == "run" {
 			cmd.Flags().Bool("results", false, "Return an ordered array of step results instead of merging them")
-			cmd.Example = `  remora run --tab 123 --snapshot - <<'JSON'
+			cmd.Long += "\nFor click, verify is a CSS selector for the desired state of the control. Skip if already matched, otherwise click once and wait. A ref tracks the original node only. Add within to check its row before and after clicking. Use a unique css= or testid= target if the page replaces it."
+			cmd.Example = `  remora run --tab 123 --results '[{"op":"click","target":"@123.abcdef0123.57","verify":"[aria-pressed=false]"}]'
+  remora run --tab 123 --results '[{"op":"click","target":"css=[data-id=\"42\"] button","verify":"[aria-pressed=false]","timeout":5000}]'
+  remora run --tab 123 --snapshot - <<'JSON'
   [
     {"op":"fill","target":"搜索","value":"自行车"},
     {"op":"click","target":"role=button:查询"},
@@ -365,6 +372,12 @@ func execute(cmd *cobra.Command, args []string, sessionWait int) (object, error)
 		if flags.Changed("within") && strings.TrimSpace(strings.TrimPrefix(s.Within, "css=")) == "" {
 			return nil, errors.New("Use --within with a CSS selector")
 		}
+		s.Context, _ = flags.GetString("context")
+		s.SharedContext, _ = flags.GetBool("shared-context")
+		s.Attrs, _ = flags.GetBool("attrs")
+		if flags.Changed("context") && s.Context == "" {
+			return nil, errors.New("Use --context with a row selector")
+		}
 		s.Target, _ = flags.GetString("target")
 		s.Limit, _ = flags.GetInt("limit")
 		s.Offset, _ = flags.GetInt("offset")
@@ -504,6 +517,16 @@ func execute(cmd *cobra.Command, args []string, sessionWait int) (object, error)
 	task, err := prepare(steps, tab)
 	if err != nil {
 		return nil, err
+	}
+	// A still-running older relay and extension would silently treat verify as a plain click.
+	if slices.ContainsFunc(steps, func(s step) bool { return s.Verify != nil }) {
+		state, err := request("status", nil)
+		if err != nil {
+			return nil, err
+		}
+		if state["serviceVersion"] != version {
+			return nil, errors.New("Update the service with remora setup --reload before using verify")
+		}
 	}
 	if frame != "" {
 		task["frame"] = frame

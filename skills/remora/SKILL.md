@@ -23,7 +23,7 @@ remora click 'role=button:查询' --tab 123 --wait '自行车的查询结果'
 
 ## 按任务查阅
 
-- [动态列表、批处理、表单与 iframe](references/automation.md) · 批量写入前先读，逐条定位并验证同一条记录。
+- [动态列表、批处理、表单与 iframe](references/automation.md) · 批量写入前先读。等待记录、空态或报错，`--attrs` 只按需探查。按记录验证，中断后只处理未完成项。
 - [网络、报错、性能与流式响应](references/diagnostics.md) · 排查请求或临时切换测试服务。
 - [已加载的 JavaScript](references/source.md) · 验证前端发布、查找逻辑，先保留刷新前的证据。
 - [连接、标签页绑定与并行任务](references/management.md) · 离线、作用域冲突或需要调整配置时查阅。

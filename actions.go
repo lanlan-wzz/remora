@@ -14,28 +14,32 @@ type ref struct {
 }
 
 type step struct {
-	Op        string  `json:"op"`
-	Target    string  `json:"target,omitempty"`
-	Value     any     `json:"value,omitempty"`
-	Key       string  `json:"key,omitempty"`
-	Text      string  `json:"text,omitempty"`
-	JS        string  `json:"js,omitempty"`
-	Limit     int     `json:"limit,omitempty"`
-	Offset    int     `json:"offset,omitempty"`
-	Filter    string  `json:"filter,omitempty"`
-	Timeout   int     `json:"timeout,omitempty"`
-	AutoWait  int     `json:"autoWait,omitempty"`
-	Compact   bool    `json:"compact,omitempty"`
-	FullPage  bool    `json:"fullPage,omitempty"`
-	Within    string  `json:"within,omitempty"`
-	State     string  `json:"state,omitempty"`
-	URL       string  `json:"url,omitempty"`
-	Exact     bool    `json:"exact,omitempty"`
-	Idle      int     `json:"idle,omitempty"`
-	DeltaX    float64 `json:"deltaX,omitempty"`
-	Ref       *ref    `json:"ref,omitempty"`
-	KeyCode   int     `json:"keyCode,omitempty"`
-	Modifiers int     `json:"modifiers,omitempty"`
+	Op            string  `json:"op"`
+	Target        string  `json:"target,omitempty"`
+	Value         any     `json:"value,omitempty"`
+	Key           string  `json:"key,omitempty"`
+	Text          string  `json:"text,omitempty"`
+	JS            string  `json:"js,omitempty"`
+	Limit         int     `json:"limit,omitempty"`
+	Offset        int     `json:"offset,omitempty"`
+	Filter        string  `json:"filter,omitempty"`
+	Timeout       int     `json:"timeout,omitempty"`
+	AutoWait      int     `json:"autoWait,omitempty"`
+	Compact       bool    `json:"compact,omitempty"`
+	FullPage      bool    `json:"fullPage,omitempty"`
+	Within        string  `json:"within,omitempty"`
+	Context       string  `json:"context,omitempty"`
+	SharedContext bool    `json:"sharedContext,omitempty"`
+	Attrs         bool    `json:"attrs,omitempty"`
+	Verify        *string `json:"verify,omitempty"`
+	State         string  `json:"state,omitempty"`
+	URL           string  `json:"url,omitempty"`
+	Exact         bool    `json:"exact,omitempty"`
+	Idle          int     `json:"idle,omitempty"`
+	DeltaX        float64 `json:"deltaX,omitempty"`
+	Ref           *ref    `json:"ref,omitempty"`
+	KeyCode       int     `json:"keyCode,omitempty"`
+	Modifiers     int     `json:"modifiers,omitempty"`
 }
 
 func (s step) canAutoWait() bool {
@@ -101,8 +105,37 @@ func prepare(steps []step, tabID string) (object, error) {
 		if s.FullPage && s.Op != "screenshot" {
 			return nil, fmt.Errorf("Step %d: fullPage only applies to screenshot", i+1)
 		}
+		isRef := strings.HasPrefix(s.Target, "@")
 		if s.Within != "" && s.Op != "snapshot" {
-			return nil, fmt.Errorf("Step %d: within only applies to snapshot", i+1)
+			s.Within = strings.TrimSpace(strings.TrimPrefix(s.Within, "css="))
+			if s.Op != "click" || s.Verify == nil || !isRef || s.Within == "" {
+				return nil, fmt.Errorf("Step %d: within needs a snapshot or a verified click on a ref with a row selector", i+1)
+			}
+		}
+		if s.Context != "" {
+			s.Context = strings.TrimSpace(strings.TrimPrefix(s.Context, "css="))
+			if s.Op != "snapshot" || s.Context == "" || s.Limit > 100 {
+				return nil, fmt.Errorf("Step %d: use snapshot --context with a row selector and a limit up to 100", i+1)
+			}
+		}
+		if s.SharedContext {
+			if s.Context == "" {
+				return nil, fmt.Errorf("Step %d: --shared-context requires --context with a row selector", i+1)
+			}
+			s.Compact = true
+		}
+		if s.Attrs && (s.Op != "snapshot" || s.Limit > 100) {
+			return nil, fmt.Errorf("Step %d: use snapshot --attrs with a limit up to 100", i+1)
+		}
+		if s.Verify != nil {
+			selector := strings.TrimSpace(strings.TrimPrefix(*s.Verify, "css="))
+			if s.Op != "click" || selector == "" || !(isRef || strings.HasPrefix(s.Target, "css=") || strings.HasPrefix(s.Target, "testid=")) {
+				return nil, fmt.Errorf("Step %d: verify needs a click with a fresh @ref or stable css= or testid= target and a CSS state selector", i+1)
+			}
+			if s.Timeout < 0 || s.Timeout > 30000 {
+				return nil, fmt.Errorf("Step %d: verify timeout must be up to 30000 ms", i+1)
+			}
+			s.Verify = &selector
 		}
 		if s.JS != "" && s.Op != "wait" {
 			return nil, fmt.Errorf("Step %d: js only applies to wait", i+1)
@@ -202,7 +235,7 @@ func prepare(steps []step, tabID string) (object, error) {
 		if strings.TrimSpace(s.Target) == "" {
 			return nil, fmt.Errorf("Step %d: %s needs a target", i+1, s.Op)
 		}
-		if !strings.HasPrefix(s.Target, "@") {
+		if !isRef {
 			continue
 		}
 		m := reference.FindStringSubmatch(s.Target)

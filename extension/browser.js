@@ -62,7 +62,7 @@ async function act(send, step, tabId, deadline, active) {
       }
       await new Promise(resolve => setTimeout(resolve, Math.min(150, end - Date.now())))
     } while (Date.now() < end)
-    const reason = step.js ? 'JavaScript condition' : step.idle ? 'network idle' : step.url ? 'URL' : step.text ? 'text' : step.state || 'enabled control'
+    const reason = step.verify ? 'control state after click' : step.js ? 'JavaScript condition' : step.idle ? 'network idle' : step.url ? 'URL' : step.text ? 'text' : step.state || 'enabled control'
     throw problem('WAIT_TIMEOUT', 'Timed out waiting for ' + reason,
       'Check the current page before repeating any completed action.', { waitedMs: Date.now() - started })
   }
@@ -142,7 +142,8 @@ let attaches = 0
 let reuses = 0
 
 function availableSession(tabId, scope) {
-  if (busy.has(tabId)) throw new Error('Tab is busy. Wait for the current command to finish')
+  if (busy.has(tabId)) throw problem('TAB_BUSY', 'Tab is busy. Wait for the current command to finish',
+    'Run commands on this tab sequentially, or combine steps with remora run --results.')
   const session = attached.get(tabId)
   if ((session?.watch || session?.route) && session.scope !== scope) {
     throw problem('SCOPE_CONFLICT', 'Another scope is using this tab',
@@ -212,6 +213,7 @@ export async function execute(task, active) {
   let tabId
   let completed = 0
   let current
+  let verifying = false
   const results = task.results ? [] : undefined
   try {
     if (task.keepAliveMs !== undefined && task.keepAliveMs !== keepAliveMs) {
@@ -272,7 +274,7 @@ export async function execute(task, active) {
     // Keep the original ID even if the user changes the active tab while loading.
     const started = Date.now()
     const first = task.actions?.[0]
-    const readyBy = started + (task.timeout ?? first?.timeout ?? 10000)
+    const readyBy = started + (task.timeout ?? (first?.op === 'wait' ? first.timeout : undefined) ?? 10000)
     while (tab.status === 'loading' && (!tab.url || tab.pendingUrl || tab.url === 'about:blank')) {
       if (!active()) throw new Error('Disconnected')
       if (Date.now() >= readyBy) throw problem('WAIT_TIMEOUT', 'Timed out waiting for page navigation',
@@ -401,10 +403,26 @@ export async function execute(task, active) {
         if (!active() || Date.now() >= deadline) throw new Error('Stopped before next step')
         const end = step === first && step.op === 'wait' ? readyBy : deadline
         const output = await act(page, step, tabId, end, active)
+        if (step.verify && output.changed !== false) {
+          // A ref must stay on its original node. Only a locator may match a replacement.
+          verifying = true
+          const { target, ref, within, verify, timeout } = step
+          await act(page, { op: 'wait', target, ref, within, verify, timeout }, tabId, deadline, active)
+          verifying = false
+          Object.assign(output, { changed: true, verified: true })
+        }
         if (results) {
           results.push({ op: step.op, ...output })
         } else {
-          if (step.op === 'snapshot') delete result.refPrefix
+          if (step.op === 'snapshot') {
+            delete result.refPrefix
+            delete result.contexts
+          }
+          if (step.verify || (result.verified && ['click', 'check', 'uncheck'].includes(step.op))) {
+            delete result.verified
+            delete result.changed
+            delete result.checked
+          }
           Object.assign(result, output)
         }
         completed++
@@ -430,6 +448,8 @@ export async function execute(task, active) {
     }
   } catch (error) {
     return { ok: false, tab: tabId, completed, results, failedStep: current ? completed + 1 : undefined,
-      action: current, error: error.message, ...error.diagnostic }
+      action: current, error: error.message, ...error.diagnostic,
+      ...(verifying && { phase: 'verify', inputSent: true,
+        hint: 'Click sent. Take a fresh snapshot and check the same record before retrying.' }) }
   }
 }

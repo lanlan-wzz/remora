@@ -350,6 +350,41 @@ remora screenshot dialog.png --target 'css=[role=dialog]' --tab 123
 
 控件很多时，`--within` 可以让小容器跳过整页无障碍树读取。`--compact`、`--filter` 和 `--limit` 主要减少返回内容。按名称或角色定位需要检查整页以排除重名，连续操作时优先用刚核对过的完整引用、稳定的 `testid=` 或唯一的 `css=`。
 
+### 区分列表中的同名按钮
+
+```bash
+remora snapshot --tab app --within '#feed' --context article --filter button --compact --limit 8
+```
+
+`--context` 为当前页的每个控件查找最近的匹配行容器。上例中 `#feed` 是唯一列表，`article` 可以有多条。普通快照把 `context` 放在控件上，紧凑快照放在第 4 项。没有匹配行时省略该字段。批处理写法为 `{"op":"snapshot","context":"article","filter":"button"}`。
+
+```json
+[57,"button","18",{"pressed":"true","context":{"data-id":"42","text":"记录甲 18","links":["https://example.com/item/42"]}}]
+```
+
+行信息可含 `id`、`data-id`、`data-key`、`data-row-key`、最多 80 个字符的文本和 3 个去掉查询参数及片段的 HTTP(S) 链接。行中有文本域或可编辑区域时省略文本。仅在需要时加 `--context`，每页最多 100 个控件。它不改变筛选、分页或后续操作范围。用业务 ID 或详情链接核对身份，行号、按钮数字和作者名都可能重复。
+
+同一行有多个控件时，加 `--shared-context` 让每行信息只返回一次。它要求同时指定 `--context`，并自动启用紧凑格式。原有 `--compact --context` 仍在每个控件上直接返回 `context`。
+
+```bash
+remora snapshot --tab app --context article --shared-context --attrs --limit 8
+```
+
+下面两个控件的 `ctx` 都指向 `contexts[0]`。索引从 0 开始，仅在当前快照内有效。没有匹配行的控件省略 `ctx`。
+
+```json
+{
+  "refPrefix": "@123.abcdef0123.",
+  "contexts": [{"data-id":"42","text":"记录甲 18","links":["https://example.com/item/42"]}],
+  "controls": [
+    [56,"link","记录甲",{"ctx":0}],
+    [57,"button","18",{"ctx":0,"pressed":"true","attrs":{"class":"vote","aria-pressed":"true"}}]
+  ]
+}
+```
+
+`--attrs` 可独立使用，仅返回控件自身非空的 `class`、`title`、`aria-pressed`、`data-testid`，每项最多 120 个字符，每页最多 100 个控件。默认不读取这些属性。批处理可写 `{"op":"snapshot","context":"article","sharedContext":true,"attrs":true}`。快照链接经过规范化，不能直接推断 DOM 中 `href` 属性的原文。
+
 ### 操作前等待和失败处理
 
 `click`、`check`、`uncheck`、`fill`、`select`、`upload`、`hover`、`focus` 和指定目标的 `press` 支持 `--auto-wait 3000`。单位为毫秒，默认 0，最长 30000。Remora 等待目标出现、解除禁用、可见且命中点未被遮挡。上传允许使用隐藏的原生文件框，只等待挂载和解除禁用。多次匹配、无效选择器或过期引用会直接报错。已发送的输入和点击不会自动重试。用 `--wait` 在动作完成后等待正文，或另用 `wait` 检查元素状态和 URL。
@@ -367,6 +402,7 @@ remora screenshot dialog.png --target 'css=[role=dialog]' --tab 123
 | `DISABLED`、`HIDDEN`、`COVERED` | 检查必填项、未展开的菜单或遮挡层。`blocker` 可给出遮挡元素的标签名 |
 | `INVALID_SELECTOR`、`INVALID_CONTROL`、`FRAME_MATCH` | 核对选择器语法、控件类型或框架 ID |
 | `WAIT_TIMEOUT` | 先查看 `completed`、`failedStep` 和实际页面状态，避免重复提交 |
+| `TAB_BUSY` | 同一标签页串行执行，等待上一条结束，或用 `run --results` 合并已知步骤 |
 
 ### 定位控件和读取局部内容
 
@@ -419,6 +455,28 @@ remora press PageDown --tab app
 ### 批处理与结果验证
 
 批量修改动态列表时，用稳定的业务 ID 定位记录，操作一次后验证同一条记录的状态，再处理下一条。列表可能重排，避免按行号关联 DOM 和快照。参见[动态列表的操作与验证示例](skills/remora/references/automation.md)。
+
+切换按钮可在 `run` 的 `click` 步骤中用 `verify` 指定目标状态。下面将两条记录都设为未选中。
+
+```bash
+remora run --tab app --results - <<'JSON'
+[
+  {"op":"click","target":"css=[data-id='42'] button","verify":"[aria-pressed=false]","timeout":5000},
+  {"op":"click","target":"css=[data-id='99'] button","verify":"[aria-pressed=false]","timeout":5000}
+]
+JSON
+```
+
+也可以用刚核对过的快照引用。以下示例使用上面记录 42 的按钮，实际操作时请替换成当前页的完整引用。
+
+```json
+{"op":"click","target":"@123.abcdef0123.57","within":"[data-id='42']","verify":"[aria-pressed=false]"}
+```
+
+- 引用只跟踪原节点。节点被替换或页面切换时返回 `STALE_REF`，不会改点同名按钮。列表可能复用同一节点时，可在引用点击步骤中加 `within`，指定能识别记录的 CSS。点击前和验证时都要匹配该控件或其祖先，否则停止。省略该字段时，引用本身无法识别同一节点上的业务记录变化。
+- 页面会替换节点时，优先用稳定且唯一的 `css=` 或 `testid=`，在变化前后都要指向同一记录的控件。`verify` 在控件自身匹配 CSS，例如 `[aria-pressed=false]` 或 `:has(.icon-off)`。不要把会变化的状态写进 `target`。验证其他元素、正文或业务数据时，单独使用 `wait`。
+- 如果控件已经匹配，返回 `verified=true, changed=false`。否则只点击一次，反复用原定位器查找新状态，成功返回 `verified=true, changed=true`。目标消失不会算作成功。点击和验证合计一步，`timeout` 默认 10000 毫秒，最多 30000 毫秒。`--auto-wait` 只用于输入前等待。
+- 点击已发出且验证失败时，返回 `phase=verify, inputSent=true` 并停止批次。`completed` 只计已完成的步骤。先核对失败项，避免重放。此验证只说明页面控件的状态，服务端保存结果需要单独确认。
 
 用 `run` 一次执行多步，减少 AI 与浏览器之间的往返。可选动作包括 `fill`、`select`、`click`、`check`、`uncheck`、`hover`、`focus`、`press`、`scroll`、`wait`、`text`、`html`、`snapshot`。同一批只操作一个标签页，在命令行指定 `--tab`。JSON 步骤里使用未知字段会在执行前报错。
 

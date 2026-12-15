@@ -148,11 +148,14 @@ func testPageTools(t *testing.T, exe, site string) {
 	if got := page(true, "eval", "window.frameTest", "--frame", "editor"); got["value"] != float64(42) {
 		t.Fatal(got)
 	}
-	snap := page(true, "snapshot", "--frame", "editor", "--filter", "提交", "--text")
+	snap := page(true, "snapshot", "--frame", "editor", "--filter", "提交", "--context", "body", "--text")
 	if snap["total"] != float64(1) || !strings.Contains(snap["text"].(string), "编辑页面") {
 		t.Fatal(snap)
 	}
 	button := snap["controls"].([]any)[0].(map[string]any)["ref"].(string)
+	if ctx := snap["controls"].([]any)[0].(map[string]any)["context"]; !strings.Contains(fmt.Sprint(ctx), "/frame-after") {
+		t.Fatal("Wrong frame context", snap)
+	}
 	scoped := page(true, "snapshot", "--frame", "editor", "--within", "button")
 	if scoped["total"] != float64(1) || scoped["controls"].([]any)[0].(map[string]any)["ref"] != button {
 		t.Fatal("Wrong scoped frame control", scoped)
