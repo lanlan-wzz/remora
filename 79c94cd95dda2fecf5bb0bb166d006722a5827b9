@@ -1,0 +1,37 @@
+.github/workflows/ci.yml
+  2793c523b2f1edc7 1-32
+.github/workflows/release.yml
+  2793c523b2f1edc7 1-74
+go.mod
+  2793c523b2f1edc7 1
+install.ps1
+  2793c523b2f1edc7 1-95
+install.sh
+  2793c523b2f1edc7 1-91
+.gitignore
+  2793c523b2f1edc7 2
+LICENSE
+  2793c523b2f1edc7 1-21
+README.md
+  2793c523b2f1edc7 13,15-37,42-48,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "79c94cd95dda2fecf5bb0bb166d006722a5827b9",
+  "prompts": {
+    "2793c523b2f1edc7": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797304755556316159",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 348,
+      "total_deletions": 3,
+      "accepted_lines": 348,
+      "overriden_lines": 0
+    }
+  }
+}
