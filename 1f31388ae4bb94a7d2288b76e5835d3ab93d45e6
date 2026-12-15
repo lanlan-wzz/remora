@@ -1,0 +1,25 @@
+README.md
+  85c075e383b3081c 62,65,68
+local.go
+  85c075e383b3081c 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "1f31388ae4bb94a7d2288b76e5835d3ab93d45e6",
+  "prompts": {
+    "85c075e383b3081c": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797305217085180421",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 4,
+      "total_deletions": 114,
+      "accepted_lines": 4,
+      "overriden_lines": 0
+    }
+  }
+}
