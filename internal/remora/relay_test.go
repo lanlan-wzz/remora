@@ -1,4 +1,4 @@
-package main
+package remora
 
 import (
 	"context"
@@ -59,7 +59,7 @@ func TestRelayRoutesRepliesAndReportsDisconnect(t *testing.T) {
 		if err := wsjson.Read(ctx, ws, &hello); err != nil || hello.Proof != proof(r.BrowserKey, "server:test") {
 			t.Fatalf("server handshake: %v", err)
 		}
-		if err := wsjson.Write(ctx, ws, object{"proof": proof(key, "browser:"+hello.Challenge), "version": version}); err != nil {
+		if err := wsjson.Write(ctx, ws, object{"proof": proof(key, "browser:"+hello.Challenge), "version": Version}); err != nil {
 			t.Fatal(err)
 		}
 		return ws
@@ -83,7 +83,7 @@ func TestRelayRoutesRepliesAndReportsDisconnect(t *testing.T) {
 		t.Fatalf("Incompatible worker accepted a named action: %v", err)
 	}
 	r.mu.Lock()
-	r.extensionVersion = version
+	r.extensionVersion = Version
 	r.mu.Unlock()
 	if _, err := r.run(ctx, json.RawMessage(`{"op":"tabs"},"id":999`)); err == nil {
 		t.Fatal("Relay accepted trailing data in a task")

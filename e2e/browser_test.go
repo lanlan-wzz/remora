@@ -1,4 +1,4 @@
-package main
+package e2e
 
 import (
 	"bytes"
@@ -16,7 +16,11 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/lanlan-wzz/remora/internal/remora"
 )
+
+type object map[string]any
 
 func testCLI(t *testing.T, exe string) func(bool, ...string) object {
 	return func(success bool, args ...string) object {
@@ -50,7 +54,7 @@ func TestChrome(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}
-	if out, err := exec.Command("go", "build", "-o", exe, ".").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", exe, "..").CombinedOutput(); err != nil {
 		t.Fatalf("%s: %v", out, err)
 	}
 	cli := testCLI(t, exe)
@@ -59,11 +63,15 @@ func TestChrome(t *testing.T) {
 	if setup["connected"] != false {
 		t.Fatal("Expected an unpaired service")
 	}
-	cfg, err := loadConfig()
+	rawCfg, err := os.ReadFile(filepath.Join(home, "config.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := http.Post("http://"+cfg.addr()+"/status", "application/json", nil)
+	var cfg struct{ Port int }
+	if err := json.Unmarshal(rawCfg, &cfg); err != nil || cfg.Port == 0 {
+		t.Fatal("Invalid config.json", string(rawCfg), err)
+	}
+	res, err := http.Post("http://127.0.0.1:"+strconv.Itoa(cfg.Port)+"/status", "application/json", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +183,7 @@ func TestChrome(t *testing.T) {
 		for i := 0; i < 80; i++ {
 			state := cli(true, "status")
 			if state["connected"] == true {
-				if state["extensionVersion"] != version || state["serviceVersion"] != version || state["cliVersion"] != version {
+				if state["extensionVersion"] != remora.Version || state["serviceVersion"] != remora.Version || state["cliVersion"] != remora.Version {
 					t.Fatal(state)
 				}
 				return
@@ -186,7 +194,7 @@ func TestChrome(t *testing.T) {
 	}
 	awaitConnection()
 	cli(true, "wait", "Welcome back")
-	if status := cli(true, "reload-extension"); status["connected"] != true || status["extensionVersion"] != version {
+	if status := cli(true, "reload-extension"); status["connected"] != true || status["extensionVersion"] != remora.Version {
 		t.Fatal("Expected a reloaded extension", status)
 	}
 	cli(true, "wait", "Welcome back")
@@ -467,7 +475,7 @@ func TestChrome(t *testing.T) {
 		t.Fatal("Restart should preserve settings but release debugger connections", state)
 	}
 	cli(true, "wait", "Welcome back")
-	if state := cli(true, "setup", "--reload"); state["connected"] != true || state["extensionVersion"] != version {
+	if state := cli(true, "setup", "--reload"); state["connected"] != true || state["extensionVersion"] != remora.Version {
 		t.Fatal("setup --reload did not reconnect", state)
 	}
 }

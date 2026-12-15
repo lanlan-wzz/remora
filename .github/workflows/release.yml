@@ -21,7 +21,7 @@ jobs:
       - name: Verify version consistency
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          CLI_VERSION="$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)"
+          CLI_VERSION="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/remora/cli.go)"
           EXT_VERSION="$(jq -r '.version' extension/manifest.json)"
           echo "Tag: ${TAG_VERSION}, CLI: ${CLI_VERSION}, Extension: ${EXT_VERSION}"
           if [ -z "${TAG_VERSION}" ] || [ -z "${CLI_VERSION}" ] || [ -z "${EXT_VERSION}" ]; then

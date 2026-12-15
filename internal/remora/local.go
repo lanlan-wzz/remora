@@ -1,9 +1,8 @@
-package main
+package remora
 
 import (
 	"bytes"
 	"crypto/rand"
-	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -16,10 +15,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
-)
 
-//go:embed extension/*.js extension/manifest.json extension/icon*.png
-var assets embed.FS
+	"github.com/lanlan-wzz/remora/extension"
+)
 
 type config struct {
 	Port       int    `json:"port"`
@@ -101,9 +99,9 @@ func install() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	files, _ := assets.ReadDir("extension")
+	files, _ := extension.Files.ReadDir(".")
 	for _, f := range files {
-		b, err := assets.ReadFile("extension/" + f.Name())
+		b, err := extension.Files.ReadFile(f.Name())
 		if err != nil {
 			return "", err
 		}
@@ -171,10 +169,10 @@ func request(route string, payload object) (object, error) {
 		_, _ = io.Copy(io.Discard, response.Body)
 	}
 	if err == nil && route == "status" {
-		result["cliVersion"] = version
+		result["cliVersion"] = Version
 		result["keepAlive"] = c.KeepAlive
 		result["autoWait"] = c.AutoWait
-		if result["serviceVersion"] != version {
+		if result["serviceVersion"] != Version {
 			result["next"] = "Run remora setup --reload"
 		}
 	}
@@ -183,7 +181,7 @@ func request(route string, payload object) (object, error) {
 
 func debuggerStatus() (object, error) {
 	state, err := request("status", nil)
-	if err != nil || state["connected"] != true || state["extensionVersion"] != version {
+	if err != nil || state["connected"] != true || state["extensionVersion"] != Version {
 		return state, err
 	}
 	info, err := request("run", object{"op": "debuggerStatus"})
@@ -213,7 +211,7 @@ func reloadExtension() (object, error) {
 		if err != nil {
 			return nil, err
 		}
-		if state["connected"] == true && state["connection"] != previous && state["extensionVersion"] == version {
+		if state["connected"] == true && state["connection"] != previous && state["extensionVersion"] == Version {
 			return state, nil
 		}
 	}
@@ -311,7 +309,7 @@ func setup(reload bool) (object, error) {
 		return nil, err
 	}
 	if reload && status["ok"] == true {
-		if status["serviceVersion"] != version {
+		if status["serviceVersion"] != Version {
 			if _, err = request("stop", nil); err != nil {
 				return nil, err
 			}

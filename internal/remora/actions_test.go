@@ -1,4 +1,4 @@
-package main
+package remora
 
 import (
 	"bytes"
@@ -64,7 +64,7 @@ func TestInstalledExtension(t *testing.T) {
 			Icons map[string]string `json:"default_icon"`
 		}
 	}
-	if err := json.Unmarshal(manifest, &extension); err != nil || extension.Version != version || extension.ShortName != "Remora" {
+	if err := json.Unmarshal(manifest, &extension); err != nil || extension.Version != Version || extension.ShortName != "Remora" {
 		t.Fatal("Wrong extension manifest", extension, err)
 	}
 	for _, icons := range []map[string]string{extension.Icons, extension.Action.Icons} {

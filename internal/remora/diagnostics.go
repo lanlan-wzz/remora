@@ -1,4 +1,4 @@
-package main
+package remora
 
 import (
 	"crypto/sha256"

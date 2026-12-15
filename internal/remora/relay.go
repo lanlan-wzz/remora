@@ -1,4 +1,4 @@
-package main
+package remora
 
 import (
 	"context"
@@ -39,12 +39,12 @@ type relay struct {
 func (r *relay) status() object {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	status := object{"ok": true, "port": r.Port, "connected": r.browser != nil, "serviceVersion": version}
+	status := object{"ok": true, "port": r.Port, "connected": r.browser != nil, "serviceVersion": Version}
 	if r.browser != nil {
 		status["extensionVersion"] = r.extensionVersion
 		status["connection"] = r.connection
 		status["canReload"] = r.canReload
-		if r.extensionVersion != version {
+		if r.extensionVersion != Version {
 			status["next"] = "Run remora setup, then reload Remora in chrome://extensions"
 			if r.canReload {
 				status["next"] = "Run remora setup, then remora reload-extension"
@@ -156,7 +156,7 @@ func (r *relay) run(ctx context.Context, task json.RawMessage) (json.RawMessage,
 		return nil, errors.New("Click the Remora extension in Chrome to connect")
 	}
 	// Older workers ignore unknown fields such as a named tab and may act on the active tab.
-	if r.extensionVersion != version {
+	if r.extensionVersion != Version {
 		if !r.canReload || header.Op != "reloadExtension" {
 			r.mu.Unlock()
 			return nil, errors.New("Extension version mismatch. Run remora status for upgrade instructions")

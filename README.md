@@ -509,7 +509,7 @@ JSON
 ```bash
 go vet ./...
 go test -race ./...
-REMORA_CHROME=/path/to/chrome-for-testing go test -count=1 -run TestChrome -v .
+REMORA_CHROME=/path/to/chrome-for-testing go test -count=1 -run TestChrome -v ./e2e
 ```
 
 浏览器测试在临时配置中启动 Chrome for Testing 和本地测试站点，验证登录态、后台标签页、作用域隔离、表单、Shadow DOM、同源 iframe、条件等待、局部滚动、旧引用拒绝、截图、文件传输、JavaScript、页面性能、网络与错误监听、SSE 统计、临时请求头路由、调试器复用与释放、扩展重载、服务重连和连续命令。未设置 `REMORA_CHROME` 时会跳过这项测试，日常使用不会启动测试浏览器。

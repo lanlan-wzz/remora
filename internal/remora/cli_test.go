@@ -1,4 +1,4 @@
-package main
+package remora
 
 import (
 	"bytes"
@@ -157,7 +157,7 @@ func TestCommandWireFormat(t *testing.T) {
 	requests := make(chan task, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/status" {
-			fmt.Fprintf(w, `{"ok":true,"serviceVersion":%q}`, version)
+			fmt.Fprintf(w, `{"ok":true,"serviceVersion":%q}`, Version)
 			return
 		}
 		var body task
