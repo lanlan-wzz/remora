@@ -1,0 +1,91 @@
+browser_test.go
+  87adedc91fef73da 1-473
+page_test.go
+  87adedc91fef73da 1-216
+diagnostics.go
+  87adedc91fef73da 1-233
+main.go
+  87adedc91fef73da 1-550
+cli_test.go
+  87adedc91fef73da 1-322
+extension/route.js
+  87adedc91fef73da 1-71
+workspace_test.go
+  87adedc91fef73da 1-149
+skills/remora/assets/remora.svg
+  87adedc91fef73da 1-22
+extension/page.js
+  87adedc91fef73da 1-187
+local.go
+  87adedc91fef73da 1-405
+actions_test.go
+  87adedc91fef73da 1-138
+detach_windows.go
+  87adedc91fef73da 1-13
+relay.go
+  87adedc91fef73da 1-257
+.gitignore
+  87adedc91fef73da 1-6
+extension/manifest.json
+  87adedc91fef73da 1-24
+session.go
+  87adedc91fef73da 1-60
+scripts_test.go
+  87adedc91fef73da 1-147
+diagnostics_test.go
+  87adedc91fef73da 1-195
+README.md
+  87adedc91fef73da 1-413
+detach_unix.go
+  87adedc91fef73da 1-14
+go.mod
+  87adedc91fef73da 1-13
+go.sum
+  87adedc91fef73da 1-12
+automation_test.go
+  87adedc91fef73da 1-195
+files.go
+  87adedc91fef73da 1-79
+relay_test.go
+  87adedc91fef73da 1-151
+extension/diagnostics.js
+  87adedc91fef73da 1-239
+extension/sse.js
+  87adedc91fef73da 1-83
+extension/browser.js
+  87adedc91fef73da 1-435
+skills/remora/SKILL.md
+  87adedc91fef73da 1-51
+extension/worker.js
+  87adedc91fef73da 1-92
+assist_test.go
+  87adedc91fef73da 1-126
+extension/scripts.js
+  87adedc91fef73da 1-105
+skills/remora/agents/openai.yaml
+  87adedc91fef73da 1-7
+extension/controls.js
+  87adedc91fef73da 1-371
+actions.go
+  87adedc91fef73da 1-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "24a1ad1f0ff2f5c00a31d8ce07ff166326e3a748",
+  "prompts": {
+    "87adedc91fef73da": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797303514577371241",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 6092,
+      "total_deletions": 0,
+      "accepted_lines": 6092,
+      "overriden_lines": 0
+    }
+  }
+}
