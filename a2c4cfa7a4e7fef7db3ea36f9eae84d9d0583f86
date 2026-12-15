@@ -1,0 +1,73 @@
+e2e/diagnostics_test.go
+  5df150d1bb1b3e02 1-195
+.github/workflows/release.yml
+  5df150d1bb1b3e02 24
+internal/remora/detach_windows.go
+  5df150d1bb1b3e02 1-13
+internal/remora/cli_test.go
+  5df150d1bb1b3e02 1-324
+internal/remora/help.go
+  5df150d1bb1b3e02 1-80
+e2e/page_test.go
+  5df150d1bb1b3e02 1-195
+e2e/scripts_test.go
+  5df150d1bb1b3e02 1-147
+extension/embed.go
+  5df150d1bb1b3e02 1-6
+internal/remora/actions_test.go
+  5df150d1bb1b3e02 1-138
+internal/remora/detach_unix.go
+  5df150d1bb1b3e02 1-14
+internal/remora/actions.go
+  5df150d1bb1b3e02 1-271
+internal/remora/help_test.go
+  5df150d1bb1b3e02 1-76
+internal/remora/session.go
+  5df150d1bb1b3e02 1-60
+main.go
+  5df150d1bb1b3e02 3,6
+internal/remora/files.go
+  5df150d1bb1b3e02 1-79
+internal/remora/relay_test.go
+  5df150d1bb1b3e02 1-151
+internal/remora/files_test.go
+  5df150d1bb1b3e02 1-31
+e2e/automation_test.go
+  5df150d1bb1b3e02 1-195
+README.md
+  5df150d1bb1b3e02 512
+e2e/workspace_test.go
+  5df150d1bb1b3e02 1-149
+internal/remora/cli.go
+  5df150d1bb1b3e02 1-546
+internal/remora/diagnostics.go
+  5df150d1bb1b3e02 1-233
+internal/remora/relay.go
+  5df150d1bb1b3e02 1-257
+e2e/browser_test.go
+  5df150d1bb1b3e02 1-481
+internal/remora/local.go
+  5df150d1bb1b3e02 1-352
+e2e/assist_test.go
+  5df150d1bb1b3e02 1-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.37",
+  "base_commit_sha": "a2c4cfa7a4e7fef7db3ea36f9eae84d9d0583f86",
+  "prompts": {
+    "5df150d1bb1b3e02": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1797330627769855988",
+        "model": "unknown"
+      },
+      "human_author": "lanlan-wzz <54491755+lanlan-wzz@users.noreply.github.com>",
+      "messages": [],
+      "total_additions": 4281,
+      "total_deletions": 543,
+      "accepted_lines": 4281,
+      "overriden_lines": 0
+    }
+  }
+}
